@@ -1,0 +1,45 @@
+name: Verify Strikefront loading art
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/verify-strikefront-art.yml']
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --ignore-scripts playwright-core@1.55.0
+          python3 -m http.server 8765 --directory arena &
+          node <<'JS'
+          const {chromium}=require('playwright-core')
+          ;(async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+            try{
+              const page=await browser.newPage({viewport:{width:1024,height:575}})
+              let release
+              const hold=new Promise(r=>release=r)
+              await page.route('**/hd/0.00',async route=>{await hold;await route.continue()})
+              await page.goto('http://localhost:8765')
+              await page.click('#guest');await page.click('#play')
+              await page.waitForFunction(()=>!document.querySelector('#deploy').hidden && document.querySelector('#bar').value>0)
+              await page.screenshot({path:'deployment.jpg'})
+              release()
+              await page.waitForSelector('#brief')
+              await page.click('#pause');await page.click('#quit')
+              await page.click('#quality');await page.click('#play')
+              await page.waitForSelector('#brief')
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-screen
+          path: deployment.jpg
+          retention-days: 1
