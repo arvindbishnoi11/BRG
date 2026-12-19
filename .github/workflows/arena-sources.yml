@@ -1,0 +1,73 @@
+name: Prepare BRG arena sources
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/arena-sources.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - run: |
+          git ls-files | grep -v '^LFS-Uploads/' | head -50
+          mkdir -p /tmp/game
+          cd /tmp/game
+          npm install --ignore-scripts three@0.174.0 firebase@11.10.0 esbuild@0.25.5
+          cp -r node_modules/three .
+          echo 'export {initializeApp} from "firebase/app";export {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from "firebase/auth";export {getDatabase,ref,push,set,get,update,onValue,onDisconnect,remove,runTransaction,serverTimestamp} from "firebase/database"' >sdk.js
+          node_modules/.bin/esbuild sdk.js --bundle --format=esm --minify --outfile=cloud.js
+          cp node_modules/three/build/three.core.min.js .
+          cp node_modules/three/build/three.module.min.js .
+          echo 'export {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";export {clone} from "three/examples/jsm/utils/SkeletonUtils.js"' >model.js
+          node_modules/.bin/esbuild model.js --bundle --external:three --minify --format=esm --outfile=load.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk
+          retention-days: 1
+          path: |
+            /tmp/game/*.min.js
+            /tmp/game/cloud.js
+            /tmp/game/load.js
+            /tmp/game/three/LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soldier
+          retention-days: 1
+          path: |
+            LFS-Uploads/BRG/charector/**
+            LFS-Uploads/BRG/guns/**/source/*.fbx
+            LFS-Uploads/BRG/guns/**/source/*.FBX
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operator
+          retention-days: 1
+          path: |
+            LFS-Uploads/second charector/*.fbx
+            LFS-Uploads/second charector/*.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skin
+          retention-days: 1
+          path: |
+            LFS-Uploads/second charector/textures/conversion_material_0_map.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maps
+          retention-days: 1
+          path: |
+            LFS-Uploads/BRG/maps/**/source/*.glb
+            LFS-Uploads/BRG/maps/**/source/*.fbx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: textures
+          retention-days: 1
+          path: |
+            LFS-Uploads/BRG/maps/town-*/textures/**
+            LFS-Uploads/BRG/maps/slum-*/textures/**
+            LFS-Uploads/BRG/maps/snow-*/textures/**
