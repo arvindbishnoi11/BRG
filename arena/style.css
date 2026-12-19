@@ -99,3 +99,7 @@ button{line-height:1.2}p,small{color:#d6e6f1}
 }
 @media(max-width:720px){#lobby aside{width:25vw;left:1vw}article{width:31vw;right:1vw}#hud #tools button{font-size:10px;padding:.45em .14em}#score{font-size:12px}#life,#ammo{font-size:10px}#lobby header button{padding:.55em .32em}}
 @media(orientation:portrait) and (min-width:640px){#lobby:after,#hud:after{display:none}}
+#hud #board{top:61%}
+#hud #match{top:23%}
+#hud #tools button{min-height:38px}
+@media(max-height:500px){#hud #board{font-size:min(1.7vw,3vh);top:56%;padding:.8em}#hud #match{top:22%}}

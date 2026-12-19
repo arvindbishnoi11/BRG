@@ -98,7 +98,7 @@ function finish(a,b,{k,dmg,head,saves}){
  stats.rp=Math.max(0,stats.rp+change);stats.k+=k;if(a>b)stats.w++
  localStorage.setItem('brg.'+me.id,JSON.stringify(stats))
  if(!guest)write('progress/'+me.id,stats).catch(fail)
- document.exitPointerLock()
+ document.exitPointerLock?.()
  popup(a>b?'Victory':a<b?'Defeat':'Draw','<h2>'+a+' — '+b+'</h2><p>7 rounds · '+k+' KOs · '+dmg+' damage · '+head+' head hits · '+saves+' revives '+(matchRank?' · '+(change>0?'+':'')+change+' RP':'')+'</p>',leaveGame)
  $('back').textContent='RETURN TO LOBBY'
 }
@@ -106,9 +106,9 @@ function launch(roster,isRank){
  playing=true;matchRank=isRank;box.close();clearInterval(timer)
  let host=owner||!room,local=roster.findIndex(v=>v.id===me.id),inputs={}
  let channel=room?'rooms/'+room+'/':null
- const menu=()=>{popup('Match live','<p>The round continues during this menu.</p><button id="edit">CUSTOM HUD</button><button id="quit">LEAVE MATCH</button>');$('edit').onclick=customize;$('quit').onclick=leaveGame}
+ const menu=()=>{popup(channel?'Match live':'Paused',(channel?'<p>The round continues during this menu.</p>':'')+'<button id="edit">CUSTOM HUD</button><button id="quit">LEAVE MATCH</button>');$('edit').onclick=customize;$('quit').onclick=leaveGame}
  const send=data=>{if(channel)write(channel+(host?'frame':'inputs/'+me.id),JSON.parse(JSON.stringify(data))).catch(fail)}
- start({host,roster,local,inputs,send,finish,menu})
+ start({practice:!channel,host,roster,local,inputs,send,finish,menu})
  if(channel){
  if(host)off.push(F.onValue(path(channel+'inputs'),s=>Object.assign(inputs,s.val()||{}),fail))
  else off.push(F.onValue(path(channel+'frame'),s=>receive(s.val()),fail))

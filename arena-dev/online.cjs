@@ -11,7 +11,7 @@ const fs=require('fs')
    await p.goto('http://127.0.0.1:8765/')
    await p.waitForSelector('#auth');await p.click('#toggle')
    await p.fill('#name',name);await p.fill('#email',name+'@example.test');await p.fill('#password','demo-password')
-   await p.click('#login');await p.waitForSelector('#lobby')
+   await p.click('#login');await p.waitForSelector('#lobby');await p.waitForSelector('#swap:text("RANGER")')
    return p
   }
   const a=await open('Alpha'),c=await open('Bravo')

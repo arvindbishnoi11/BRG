@@ -32,7 +32,7 @@ export function hold(root,body,gun,rifle,flash){
  const right=arm(body,'Right',-1),left=arm(body,'Left',1)
  const shoulder=body.getObjectByName('mott_var01RightArm')
  const length=[.91,.94,.62,1.01,1.18,.32][gun]
- const offset=[.17,.18,.09,.18,.22,.06][gun]
+ const offset=[.19,.22,.09,.22,.29,.1][gun]
  const mount=rifle.parent
  rifle.rotation.y=[0,5].includes(gun)?0:Math.PI
  rifle.position.set(0,-.045,offset)
@@ -51,8 +51,8 @@ export function hold(root,body,gun,rifle,flash){
   mount.updateMatrixWorld(true)
   const point=(x,y,z)=>mount.localToWorld(new V(x,y,z))
   const grip=(solve,wrist,palm)=>solve(root,wrist,palm.sub(wrist))
-  grip(right,point(-.025,-.095,-.075),point(0,-.066,.02))
+  grip(right,point(-.04,-.084,-.116),point(-.01,-.058,-.02))
   const reach=gun===5?.035:.18
-  grip(left,point(.079,-.105,reach-.035-reload*.11),point(0,-.05,reach+.035-reload*.11))
+  grip(left,point(.10,-.086,reach-.035-reload*.11),point(.022,-.03,reach+.035-reload*.11))
  }
 }

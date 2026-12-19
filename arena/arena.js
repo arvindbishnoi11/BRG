@@ -74,13 +74,15 @@ function model(skin,gun,team){
  const grip=hold(root,body,gun,rifle,flash)
  let current
  return {root,marker,flash,gun,pose(name,dt,v={}){
-  const action=actions[name]||actions.Idle
+  const action=actions[name==='Idle'?'Aim':name]||actions.Idle
   if(current!==action){
    current?.fadeOut(.14);current=action;action.reset().fadeIn(.14).play()
    if(name==='Down'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
   }
   mount.visible=name!=='Down'&&name!=='Emote'&&!v.heal
-  action.timeScale=name==='Run'?(v.sprint?1.19:.93):name==='Walk'?1.35:name==='Crouch'&&!v.moving?0:1
+  // Hold a tucked stride in the air, then blend back into the running loop.
+  if(v.j>.05&&name==='Run')action.time=.13+Math.min(.14,v.j*.13)
+  action.timeScale=v.j>.05&&name==='Run'?0:name==='Run'?(v.sprint?1.19:.93):name==='Walk'?(v.back?-1.55:1.55):name==='Crouch'&&!v.moving?0:1
   mix.update(dt)
   if(mount.visible)grip(name,dt,v)
  },dispose(){scene.remove(root);mix.stopAllAction();[stripe,flash,marker,shadow].forEach(m=>{m.geometry.dispose();m.material.dispose()});rifle.material.dispose()}}
@@ -110,7 +112,7 @@ export async function boot(){
  await delay(Math.max(0,1500-(performance.now()-start)))
 }
 const keys={},joy={x:0,z:0}
-let chosen=0,showTable=false,signals={g:0,h:0},walls=[],hitUntil=0
+let chosen=0,showTable=false,signals={g:0,h:0},walls=[]
 const validGun=n=>Number.isInteger(n)&&n>=0&&n<guns.length
 const kitButtons=guns.map(([name,capacity,damage,delay],i)=>{
  const b=document.createElement('button')
@@ -224,7 +226,7 @@ hud.addEventListener('pointerdown',e=>{
  e.preventDefault()
  if(key==='scope'){zoom=!zoom;return}
  if(key==='KeyC'||key==='ShiftLeft'){keys[key]=!keys[key];return}
- if(key){keys[key]=true;pulses.add(key)}
+ if(key){keys[key]=true;if(key!=='stick')pulses.add(key)}
  drags.set(e.pointerId,{key:key||'look',x:e.clientX,y:e.clientY})
  ;(el||hud).setPointerCapture(e.pointerId);moveTouch(e)
 })
@@ -319,6 +321,7 @@ function visible(p,q){
  return true
 }
 function bot(i,p){
+ if(state.time>73.5)return {}
  let pool=state.players.map((q,k)=>({q,k})).filter(({q,k})=>k%2!==i%2&&q.hp>0).sort((a,b)=>dist(p,a.q)-dist(p,b.q))
  if(!pool.length)return {}
  let q=pool[0].q,u=units[i],d=dist(p,q),gun=p.gun
@@ -373,7 +376,7 @@ function tick(dt){
    return
   }
   p.yaw=Number.isFinite(cmd.yaw)?cmd.yaw:p.yaw
-  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=(cmd.c?2:cmd.s?7:u.bot?3.65:5)*dt/Math.max(1,Math.hypot(x,z))
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=(cmd.c?2:cmd.s?7:u.bot?3.65:z<=0||cmd.f?2.7:5)*dt/Math.max(1,Math.hypot(x,z))
   if(cmd.g&&cmd.g!==p.lastG&&p.wall){
    p.lastG=cmd.g
    let w={x:p.x-2*s,z:p.z-2*c,y:p.y,a:p.yaw,team:i%2,id:'w'+i,ttl:12}
@@ -385,8 +388,8 @@ function tick(dt){
   move(p.x+speed*(x*c-z*s),p.z);move(p.x,p.z+speed*(-x*s-z*c))
   if(cmd.j&&p.j===0)p.vy=5.3
   p.vy-=dt*14;p.j=Math.max(0,p.j+p.vy*dt);if(p.j===0)p.vy=0
-  p.pitch=+cmd.pitch||0;p.moving=!!(x||z);p.sprint=!!cmd.s
-  p.pose=cmd.c?'Crouch':p.j>.05?'Run':p.moving?(cmd.s||u.bot||!cmd.f?'Run':'Walk'):'Aim'
+  p.pitch=+cmd.pitch||0;p.moving=!!(x||z);p.sprint=!!cmd.s;p.back=z<0
+  p.pose=cmd.c?'Crouch':p.j>.05?'Run':p.moving?(z>0&&!cmd.f||cmd.s?'Run':'Walk'):'Aim'
   p.cd-=dt
   if(p.re>0){p.re-=dt;p.pose='Reload';if(p.re<=0)p.ammo=cap;return}
   if(!p.ammo||(cmd.r&&p.ammo<cap)){p.re=1.6;return}
@@ -421,7 +424,7 @@ function tick(dt){
  if(!hp[0]||!hp[1]||state.time<=0){
   let winner=hp[0]===hp[1]?-1:Number(hp[1]>hp[0])
   if(winner>=0)state.score[winner]++
-  state.phase='end';state.winner=winner;state.time=3
+  clear();document.exitPointerLock?.();state.phase='end';state.winner=winner;state.time=3
  }
 }
 function finish(){if(finished)return;finished=true;net.finish(state.score[local%2],state.score[1-local%2],state.players[local])}
@@ -489,10 +492,11 @@ function loop(ms){
  const dt=Math.min((ms-prev)/1000,.1);prev=ms;t+=dt
  if(show){
   if($('lobby').hidden)return
-  hero.pose(t<emoteUntil?'Emote':'Idle',dt);hero.root.rotation.y=-.32+.18*Math.sin(t*.7)
+  hero.pose(t<emoteUntil?'Emote':'Idle',dt);hero.root.rotation.y=.46+.15*Math.sin(t*.7)
   camera.position.set(.21,1.17,2.8);camera.lookAt(.13,.92,0)
  }else if(!loading&&!finished){
   if(live())turn(540*dt*((+!!keys.ArrowRight)-(+!!keys.ArrowLeft)),420*dt*((+!!keys.ArrowDown)-(+!!keys.ArrowUp)))
+  if(net.practice&&($('box').open||$('editor').open))return
   if(net.host)tick(dt)
   if(loading||finished||!net)return
   if(t>sendAt){net.send(net.host?state:input());sendAt=t+.09}

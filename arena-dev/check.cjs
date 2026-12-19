@@ -11,7 +11,7 @@ const {chromium}=require('playwright-core');
  const shot=async n=>{await p.waitForTimeout(450);await p.screenshot({path:'/tmp/proof/'+n+'.jpg'})}
  await shot('boot');await p.waitForSelector('#auth');await p.click('#toggle');await shot('auth');await p.click('#guest');await shot('lobby')
  await p.setViewportSize({width:942,height:830});await shot('ranger')
- await p.click('#custom');await p.locator('#sizeHud').fill('120');await p.click('#applyHud')
+ await p.click('#custom');await shot('custom');await p.locator('#sizeHud').fill('120');await p.click('#applyHud')
  await p.click('#custom');if(await p.inputValue('#sizeHud')!=='120')throw Error('HUD save')
  await p.click('#resetHud');await p.click('#applyHud');await p.setViewportSize({width:844,height:390})
  await shot('landscape')
@@ -38,6 +38,7 @@ const {chromium}=require('playwright-core');
   await touch('touchStart',a);await touch('touchStart',a,f)
   const before=await p.evaluate(()=>controls().pitch)
   a.y-=33;f.y-=38;await touch('touchMove',a,f)
+  console.log('Touch state',before,await p.evaluate(()=>controls()))
   await p.waitForFunction(n=>controls().pitch>n&&controls().joy>.4&&controls().fire,before,{timeout:3000})
   await touch('touchEnd')
   await p.evaluate(()=>rangeTest());await shot('headshot')
