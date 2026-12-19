@@ -1,0 +1,33 @@
+name: BRG web checks
+on:
+  workflow_dispatch:
+  push:
+    paths: ['arena/**', '.github/workflows/brg-web.yml', 'arena-dev/**']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BRG-Web
+          path: arena/
+          retention-days: 14
+      - name: Test browser flow and transitions
+        run: |
+          mkdir -p /tmp/proof
+          npm install --prefix /tmp/test --ignore-scripts playwright-core@1.55.0
+          echo 'window.advance=()=>{state.time=-1;state.players[1].hp=0;tick(.016);state.time=0;tick(.016)}' >> arena/arena.js
+          python3 -m http.server 8765 --directory arena &
+          NODE_PATH=/tmp/test/node_modules node arena-dev/check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: /tmp/proof
+          retention-days: 1
