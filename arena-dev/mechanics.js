@@ -15,3 +15,17 @@ window.mechanics=()=>{
 }
 window.advance=()=>{state.time=-1;state.players[1].hp=0;tick(.016);state.time=0;tick(.016)}
 window.fight=()=>{state.time=70;pitch=.17}
+window.controls=()=>({w:keys.KeyW,joy:joy.z,fire:fire||keys.shoot,zoom,pitch,shots:state.players[0].shots})
+window.rangeTest=()=>{
+ const [p,q]=state.players
+ const k=nav.bases[0].find(k=>[0,1,2,3,4,5,6,7,8].every(j=>nav.a[k+j]!=null&&Math.abs(nav.a[k+j]-nav.a[k])<.4))
+ if(k===undefined)throw Error('No lane')
+ state.walls=[];yaw=-Math.PI/2;pitch=0;state.time=70
+ Object.assign(p,{x:nav.px(k),z:nav.pz(k),y:nav.a[k],gun:0,cd:0,ammo:30,hp:100,heal:0,re:0,j:0})
+ Object.assign(q,{x:p.x+4,z:p.z+.57*10/16.65,y:p.y,j:0,hp:100,pose:'Aim'})
+ for(let i=2;i<state.players.length;i++)state.players[i].hp=0
+ fire=true;tick(.01);fire=false
+ if(!p.critical||p.lastDamage!==43)throw Error('head damage '+p.lastDamage)
+ draw(.01)
+ if(!$('numbers').textContent.includes('HEADSHOT'))throw Error('missing damage')
+}

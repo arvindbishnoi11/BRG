@@ -1,7 +1,8 @@
+import {customize} from './layout.js'
 import {boot,preview,mute,emote,maps,guns,start,leave,receive} from './arena.js'
 import {auth,path,read,write,F} from './firebase.js'
 const $=id=>document.getElementById(id),box=$('box')
-let guest=false,signup=false,muted=false,me,stats,skin=0,gun=0,size=1,ranked=false,room='',off=[],playing=false,timer,toastTimer,owner=false,disconnect,matchRank=false
+let guest=false,signup=false,muted=false,me,stats,skin=1,gun=0,size=1,ranked=false,room='',off=[],playing=false,timer,toastTimer,owner=false,disconnect,matchRank=false
 const tiers=['Bronze','Silver','Gold','Platinum','Diamond','Legend']
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function message(s){let target=box.open?$('msg'):$('toast');if(!target)return;target.hidden=false;target.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>target.hidden=true,4500)}
@@ -57,7 +58,7 @@ $('sound').onclick=()=>{muted=!muted;mute(muted);$('sound').textContent=muted?'S
 $('swap').onclick=()=>{skin=1-skin;$('swap').textContent=skin?'‹  RANGER  ›':'‹  VANGUARD  ›';preview(skin,gun)}
 $('emote').onclick=emote
 $('maps').onclick=()=>popup('Rotation',maps.map((m,i)=>'<p>0'+(i+1)+' &nbsp; / &nbsp; '+m+'</p>').join(''))
-$('help').onclick=()=>popup('Controls','<p>WASD move · Shift sprint · Space jump · C crouch · R reload</p><p>Pick 1–6 before each round. G deploys a 12s barrier. H heals up to 65 HP. Hold E within 2.5m for two seconds to revive. Tab shows team stats.</p><p>Click to capture mouse. Left click fires. Hold right click to aim. Esc releases the mouse. Press Ⅱ to leave.</p><p>Touch: drag the left stick to move, drag the right side to aim. Use FIRE, ↑ jump, ↓ crouch and R reload.</p><p>Eliminate the other team or lead on remaining HP at timeout. All seven rounds count.</p>')
+$('help').onclick=()=>popup('Controls','<p>WASD move · Shift sprint · Space jump · C crouch · R reload</p><p>Pick 1–6 before each round. G deploys a 12s barrier. H heals up to 65 HP. Hold E within 2.5m for two seconds to revive. Tab shows team stats.</p><p>Left click fires. Hold right click to zoom. Move the mouse or drag to aim. Arrow keys also aim. P opens the menu.</p><p>Touch: drag the left stick to move, drag the right side to aim. Hold FIRE and slide up toward the head. Tap Aim, Sprint or Crouch to toggle. Drag controls in Custom HUD to move them.</p><p>Eliminate the other team or lead on remaining HP at timeout. All seven rounds count.</p>')
 $('armory').onclick=()=>{
  popup('Loadout',guns.map(([n,m,d,r],i)=>'<button class="'+(i===gun?'active':'dark')+'" data-g="'+i+'">'+n+' &nbsp; / &nbsp; '+m+' rounds · '+d+' DMG</button>').join(''))
  box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{gun=+b.dataset.g;preview(skin,gun);status();box.close()})
@@ -105,7 +106,7 @@ function launch(roster,isRank){
  playing=true;matchRank=isRank;box.close();clearInterval(timer)
  let host=owner||!room,local=roster.findIndex(v=>v.id===me.id),inputs={}
  let channel=room?'rooms/'+room+'/':null
- const menu=()=>{popup('Match live','<p>The round continues during this menu.</p><button id="quit">LEAVE MATCH</button>');$('quit').onclick=leaveGame}
+ const menu=()=>{popup('Match live','<p>The round continues during this menu.</p><button id="edit">CUSTOM HUD</button><button id="quit">LEAVE MATCH</button>');$('edit').onclick=customize;$('quit').onclick=leaveGame}
  const send=data=>{if(channel)write(channel+(host?'frame':'inputs/'+me.id),JSON.parse(JSON.stringify(data))).catch(fail)}
  start({host,roster,local,inputs,send,finish,menu})
  if(channel){
