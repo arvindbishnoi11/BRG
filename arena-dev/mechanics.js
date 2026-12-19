@@ -33,5 +33,5 @@ window.rangeTest=()=>{
  p.cd=0;turn(0,-25,true);tick(.01);fire=false
  if(!p.critical||p.lastDamage!==43)throw Error('head damage '+p.lastDamage)
  draw(.01)
- if(!$('numbers').textContent.includes('HEADSHOT'))throw Error('missing damage')
+ if(!$('lastHit').textContent.includes('43 DMG')||!$('numbers').textContent.includes('HEADSHOT'))throw Error('missing damage')
 }

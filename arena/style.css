@@ -71,7 +71,7 @@ button{line-height:1.2}p,small{color:#d6e6f1}
 #hud #radar{width:17vmin;height:17vmin}
 #hud #cross{pointer-events:none;text-shadow:0 0 3px #001,0 1px 4px black}
 #hud #numbers{inset:0}
-#numbers strong{position:absolute;white-space:nowrap;animation:rise .9s ease-out forwards;color:#ffe397;font-size:clamp(20px,3vmin,32px);text-shadow:1px 2px 2px #000,-1px -1px 2px #000}
+#numbers strong{position:absolute;white-space:nowrap;animation:rise 1.6s ease-out forwards;color:#ffe397;font-size:clamp(20px,3vmin,32px);text-shadow:1px 2px 2px #000,-1px -1px 2px #000}
 #numbers .critical{color:#ff674d;-webkit-text-stroke:.6px #460b07}
 @keyframes rise{0%{transform:translate(-50%,0) scale(1.24)}65%{opacity:1}100%{opacity:0;transform:translate(-50%,-75px)}}
 #brief{z-index:3}#board{z-index:2}#match{font-size:clamp(18px,3.5vw,36px);pointer-events:none}
@@ -103,3 +103,7 @@ button{line-height:1.2}p,small{color:#d6e6f1}
 #hud #match{top:23%}
 #hud #tools button{min-height:38px}
 @media(max-height:500px){#hud #board{font-size:min(1.7vw,3vh);top:56%;padding:.8em}#hud #match{top:22%}}
+#lastHit{pointer-events:none;top:15%;left:50%;transform:translateX(-50%);font-weight:700;font-size:clamp(12px,1.7vw,18px);background:#07131ee0;padding:.35em .7em;white-space:nowrap}
+#lastHit:empty,#hud.buying #lastHit{display:none}
+#hud #match{top:27%}
+#hud #board{top:62%}
