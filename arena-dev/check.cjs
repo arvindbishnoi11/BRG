@@ -11,7 +11,12 @@ const {chromium}=require('playwright-core');
  const shot=async n=>{await p.waitForTimeout(450);await p.screenshot({path:'/tmp/proof/'+n+'.jpg'})}
  await shot('boot');await p.waitForSelector('#auth');await p.click('#toggle');await shot('auth');await p.click('#guest');await shot('lobby')
  await p.setViewportSize({width:942,height:830});await shot('ranger')
- await p.click('#custom');await shot('custom');await p.locator('#sizeHud').fill('120');await p.click('#applyHud')
+ await p.click('#custom');await shot('custom')
+ const handle=p.locator('[data-id="trigger"]'),initial=await handle.boundingBox()
+ await p.mouse.move(initial.x+30,initial.y+30);await p.mouse.down()
+ await p.mouse.move(initial.x-25,initial.y+40,{steps:5});await p.mouse.up()
+ if((await handle.boundingBox()).x>=initial.x-30)throw Error('HUD movement')
+ await p.locator('#sizeHud').fill('120');await p.click('#applyHud')
  await p.click('#custom');if(await p.inputValue('#sizeHud')!=='120')throw Error('HUD save')
  await p.click('#resetHud');await p.click('#applyHud');await p.setViewportSize({width:844,height:390})
  await shot('landscape')

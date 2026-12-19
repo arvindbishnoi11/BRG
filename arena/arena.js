@@ -467,6 +467,12 @@ function draw(dt){
  units[local].hp=p.hp
  const {cam,eye,goal}=sight(p,yaw,pitch)
  units[local].root.visible=!zoom&&cam.distanceTo(eye)>.63
+ // A nearby teammate behind the local player must not fill the camera.
+ units.forEach((u,i)=>{
+  if(i===local||i%2!==team)return
+  const v=ps[i]
+  u.root.visible=Math.hypot(v.x-cam.x,v.z-cam.z)>.97&&dist(p,v)>.45
+ })
  camera.position.copy(cam);camera.lookAt(goal);camera.fov=zoom?36:65;camera.updateProjectionMatrix();camera.updateMatrixWorld()
  if(p.hit&&units[local].hit!==p.hit){
   units[local].hit=p.hit

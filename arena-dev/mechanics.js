@@ -25,7 +25,12 @@ window.rangeTest=()=>{
  Object.assign(p,{x:nav.px(k),z:nav.pz(k),y:nav.a[k],gun:0,cd:0,ammo:30,hp:100,heal:0,re:0,j:0})
  Object.assign(q,{x:p.x+4,z:p.z+.57*10/16.65,y:p.y,j:0,hp:100,pose:'Aim'})
  for(let i=2;i<state.players.length;i++)state.players[i].hp=0
- clear();fire=true;tick(.01);fire=false
+ clear()
+ const ray=sight(p,yaw,0)
+ q.z=ray.cam.z+(p.z-ray.cam.z)*(4+ray.back)/(14+ray.back)
+ pitch=-.07;fire=true;tick(.01)
+ if(p.critical||p.lastDamage!==24||q.hp!==76)throw Error('body damage '+p.lastDamage)
+ p.cd=0;turn(0,-25,true);tick(.01);fire=false
  if(!p.critical||p.lastDamage!==43)throw Error('head damage '+p.lastDamage)
  draw(.01)
  if(!$('numbers').textContent.includes('HEADSHOT'))throw Error('missing damage')
