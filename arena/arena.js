@@ -5,10 +5,40 @@ function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.35,1650/inn
 addEventListener('resize',resize);resize()
 const sun=new T.DirectionalLight(0xffe8cd,2.15),rim=new T.DirectionalLight(0x76dfff,2.8)
 sun.position.set(4,8,4);rim.position.set(-3,2,-3);scene.add(sun,rim,new T.HemisphereLight(0xfffaff,0x898097,1.85))
-const loader=new GLTFLoader()
-async function glb(key){
- const n=({2:2,4:2,5:5,6:6,crew:4,guns:3})[key]||1
- const pieces=await Promise.all(Array.from({length:n},async(_,i)=>{let r=await fetch('assets/'+key+'.glb'+(n===1?'':'.0'+i));if(!r.ok)throw Error('Missing asset '+key);return r.arrayBuffer()}))
+import {atmosphere} from './sky.js'
+const sky=atmosphere(scene),loader=new GLTFLoader()
+const hdSize=[2415396,1337344,2438276,3439688,5811556,13478180,12502952]
+const smoothSize=[676192,630168,1226740,707328,1273440,3115152,4029104]
+let hd=localStorage.getItem('brg.visual')!=='smooth'
+function quality(){
+ $('quality').textContent=hd?'HD':'SMOOTH';$('quality').title='Switch HD or Smooth map textures'
+}
+quality()
+$('quality').onclick=()=>{hd=!hd;quality();localStorage.setItem('brg.visual',hd?'hd':'smooth')}
+function progress(map,n,task){
+ const val=Math.round(n)
+ $(map?'bar':'progress').value=val;$(map?'pct':'percent').textContent=val+'%'
+ $(map?'task':'load').textContent=task
+}
+const delay=ms=>new Promise(r=>setTimeout(r,ms))
+async function art(src){const image=new Image();image.src='assets/'+src+'.webp';await image.decode()}
+
+async function glb(key,report=()=>{}){
+ const full=typeof key==='number'&&hd
+ const size=full?hdSize[key]:({crew:2655416,guns:1915248})[key]||smoothSize[key]
+ const n=Math.ceil(size/750000),pieces=Array(n)
+ let next=0,total=0
+ async function read(){
+  while(next<n){
+   const i=next++,part=String(i).padStart(2,'0')
+   const url=full?'hd/'+key+'.'+part:'assets/'+key+'.glb'+(n===1?'':'.'+part)
+   let r=await fetch(url)
+   if(!r.ok)throw Error('Missing asset '+url)
+   pieces[i]=await r.arrayBuffer();total+=pieces[i].byteLength
+   report(Math.min(1,total/size))
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(5,n)},read))
  return loader.parseAsync(await new Blob(pieces).arrayBuffer(),'')
 }
 export const maps=['Labyrinth','Frostline','Old Town','Crossroads','Canal Ward','Château','Ark Harbor']
@@ -65,12 +95,23 @@ export function preview(skin,gun){
  hero?.dispose();hero=model(skin,gun,0);hero.marker.visible=hero.flash.visible=false;hero.root.rotation.y=-.38
 }
 export async function boot(){
- crew=await glb('crew');$('progress').value=64
- weapons=await glb('guns')
+ const start=performance.now()
+ const backgrounds=Promise.all(['login','deck','drop'].map(art))
+ progress(false,4,'Preparing operators')
+ crew=await glb('crew',v=>progress(false,4+v*44,'Loading operators'))
+ weapons=await glb('guns',v=>progress(false,51+v*33,'Loading weapons'))
+ progress(false,89,'Preparing lobby')
+ await backgrounds
  display=new T.Group();scene.add(display)
  const base=mesh(new T.CylinderGeometry(1.16,1.26,.12,64),0x283846);base.position.y=-.07;display.add(base)
  for(let r of [1,1.09]){let ring=new T.Mesh(new T.TorusGeometry(r,.008,6,84),new T.MeshBasicMaterial({color:0xffad43}));ring.rotation.x=Math.PI/2;display.add(ring)}
- preview(0,0);requestAnimationFrame(loop)
+ preview(0,0)
+ display.visible=false;display.children.forEach(x=>x.visible=false)
+ progress(false,95,'Compiling shaders')
+ await renderer.compileAsync(scene,camera)
+ progress(false,100,'Ready')
+ requestAnimationFrame(loop)
+ await delay(Math.max(0,1500-(performance.now()-start)))
 }
 const keys={},joy={x:0,z:0}
 let chosen=0,showTable=false,signals={g:0,h:0},walls=[],hitUntil=0
@@ -180,12 +221,18 @@ function clearWorld(){
 async function loadRound(r){
  document.exitPointerLock();chosen=net.roster[local].gun
  loading=true;round=r;clearWorld();let id=++token
- $('match').textContent='Deploying · '+maps[r]
+ const begin=performance.now()
+ $('deploy').hidden=false;$('abort').hidden=true
+ $('route').textContent='ROUND 0'+(r+1)+'  /  07     •     '+(hd?'HD':'SMOOTH')
+ $('place').textContent=maps[r];progress(true,0,'Preparing map')
+ $('match').textContent=''
  try{
- const [map,data]=await Promise.all([glb(r),fetch('assets/'+r+'.json').then(r=>r.json())])
+ const [map,data]=await Promise.all([glb(r,v=>{if(id===token)progress(true,Math.round(v*86),v===1?'Decoding textures':'Loading terrain')}),fetch('assets/'+r+'.json').then(r=>r.json())])
  if(id!==token)return
- arena=map.scene;nav=grid(data);scene.add(arena)
- arena.traverse(o=>{if(o.isMesh)for(let m of [].concat(o.material)){m.side=T.DoubleSide;m.metalness=0;m.roughness=1}})
+ arena=map.scene;nav=grid(data);scene.add(arena);sky.open(r,sun)
+ arena.traverse(o=>{if(o.isMesh)for(let m of [].concat(o.material)){if(/^sky/i.test(m.name)){m.visible=false;continue}
+ m.side=T.DoubleSide;m.metalness=0;m.roughness=1
+ if(m.map)m.map.anisotropy=Math.min(hd?8:2,renderer.capabilities.getMaxAnisotropy())}})
  const {bases,px,pz,a}=nav
  units=net.roster.map((u,i)=>model(u.skin,u.gun,i%2))
  const list=net.roster.map((u,i)=>{
@@ -193,9 +240,16 @@ async function loadRound(r){
   const prior=state.players?.[i]
   return {gun:u.gun,wall:1,kit:1,heal:0,bleed:0,rev:0,saves:prior?.saves||0,head:prior?.head||0,dmg:prior?.dmg||0,x,z,y:a[q],yaw:Math.atan2(x-px(op),z-pz(op)),hp:100,ammo:guns[u.gun][1],cd:0,re:0,j:0,vy:0,pose:'Aim',shots:0,k:state.players?.[i]?.k||0}
  })
+ progress(true,94,'Preparing teams')
+ await renderer.compileAsync(scene,camera)
+ if(id!==token)return
+ progress(true,100,'Ready')
+ await delay(Math.max(0,1350-(performance.now()-begin)))
+ if(id!==token)return
+ $('deploy').hidden=true
  if(net.host){state.players=list;state.walls=[];state.time=82;state.phase='fight';state.r=r;state.note=''}
  yaw=(net.host?list:state.players)[local].yaw;pitch=0;loading=false;clear()
- }catch(e){if(id===token){console.error(e);$('match').textContent='Map load failed · use pause to leave'}}
+ }catch(e){if(id===token){console.error(e);$('task').textContent='Map unavailable · '+e.message;$('abort').hidden=false;$('abort').onclick=()=>{ $('deploy').hidden=true;pause() }}}
 }
 export function start(opts){
  net=opts;local=opts.local;finished=false;round=-1;show=false;hero.root.visible=display.visible=false
@@ -208,7 +262,7 @@ export function receive(s){
  if(round!==s.r)loadRound(s.r)
 }
 export function leave(){
- document.exitPointerLock();clear();token++;clearWorld();state=null;net=null;loading=false;show=true;display.visible=hero.root.visible=true;scene.background=null;scene.fog=null;rim.intensity=2.8
+ $('deploy').hidden=true;sky.close(sun);document.exitPointerLock();clear();token++;clearWorld();state=null;net=null;loading=false;show=true;display.visible=hero.root.visible=true;scene.background=null;scene.fog=null;rim.intensity=2.8
  $('hud').hidden=true;$('lobby').hidden=false;camera.fov=56;camera.updateProjectionMatrix()
 }
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -355,12 +409,12 @@ function loop(ms){
  if(show){
   if($('lobby').hidden)return
   hero.pose(t<emoteUntil?'Emote':'Idle',dt);hero.root.rotation.y=-.32+.18*Math.sin(t*.7)
-  camera.position.set(.21,1.17,2.63);camera.lookAt(.13,.92,0)
+  camera.position.set(.21,1.17,2.8);camera.lookAt(.13,.92,0)
  }else if(!loading&&!finished){
   if(net.host)tick(dt)
   if(loading||finished||!net)return
   if(t>sendAt){net.send(net.host?state:input());sendAt=t+.09}
-  draw(dt)
+  sky.move(camera,t);draw(dt)
  }
  renderer.render(scene,camera)
 }

@@ -2,12 +2,12 @@ import {boot,preview,mute,emote,maps,guns,start,leave,receive} from './arena.js'
 import {auth,path,read,write,F} from './firebase.js'
 const $=id=>document.getElementById(id),box=$('box')
 let guest=false,signup=false,muted=false,me,stats,skin=0,gun=0,size=1,ranked=false,room='',off=[],playing=false,timer,toastTimer,owner=false,disconnect,matchRank=false
-const tiers=['Bronze','Silver','Gold','Platinum','Diamond','Eclipse']
+const tiers=['Bronze','Silver','Gold','Platinum','Diamond','Legend']
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function message(s){let target=box.open?$('msg'):$('toast');if(!target)return;target.hidden=false;target.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>target.hidden=true,4500)}
 function fail(e){console.error(e);message(e.message||String(e))}
 function popup(title,html,back=()=>box.close()){
- box.innerHTML='<label>BRG &nbsp; / &nbsp; ECLIPSE</label><h2>'+title+'</h2>'+html+'<p id="msg"></p><button class="dark" id="back">BACK</button>'
+ box.innerHTML='<label>BRG &nbsp; / &nbsp; STRIKEFRONT</label><h2>'+title+'</h2>'+html+'<p id="msg"></p><button class="dark" id="back">BACK</button>'
  $('back').onclick=back;box.oncancel=e=>{e.preventDefault();back()};if(!box.open)box.showModal()
 }
 function choose(id,values,select){
@@ -30,7 +30,12 @@ function lobby(user){
  $('entry').hidden=true;$('lobby').hidden=false;status()
  if(user)write('players/'+me.id,{name:me.name}).then(async()=>{let s=await read('progress/'+me.id);if(s&&!playing){stats=s;status()}}).catch(fail)
 }
-$('enter').onclick=()=>{if(auth.currentUser)return lobby(auth.currentUser);$('splash').hidden=true;$('auth').hidden=false}
+async function enter(){
+ const bg=new Image();bg.src='assets/login.webp'
+ await Promise.all([bg.decode().catch(()=>{}),auth.authStateReady(),new Promise(r=>setTimeout(r,350))])
+ if(auth.currentUser)return lobby(auth.currentUser)
+ $('entry').classList.add('access');$('splash').hidden=true;$('auth').hidden=false
+}
 $('toggle').onclick=()=>{
  signup=!signup;$('name').hidden=!signup;$('name').required=signup;$('title').textContent=signup?'Create account':'Sign in'
  $('login').textContent=signup?'SIGN UP':'SIGN IN';$('toggle').textContent=signup?'Already registered? Sign in':'Create account'
@@ -161,4 +166,4 @@ $('play').onclick=async()=>{
  else{let code=makeCode();await roomScreen(code,true,true);await write('queue/'+size,{code,host:me.id,at:Date.now()})}
  }catch(e){fail(e)}finally{$('play').disabled=false}
 }
-boot().then(()=>{$('progress').value=100;$('load').hidden=$('progress').hidden=true;$('enter').hidden=false}).catch(e=>{$('load').textContent='Load failed · '+e.message;console.error(e)})
+boot().then(enter).catch(e=>{$('load').textContent='Load failed · '+e.message;console.error(e)})

@@ -9,7 +9,7 @@ const fs=require('fs')
    p.on('pageerror',e=>console.error(e.message))
    p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,150))})
    await p.goto('http://127.0.0.1:8765/')
-   await p.click('#enter');await p.click('#toggle')
+   await p.waitForSelector('#auth');await p.click('#toggle')
    await p.fill('#name',name);await p.fill('#email',name+'@example.test');await p.fill('#password','demo-password')
    await p.click('#login');await p.waitForSelector('#lobby')
    return p

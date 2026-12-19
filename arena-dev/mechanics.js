@@ -14,3 +14,4 @@ window.mechanics=()=>{
  assert(q.hp===45&&p.saves===1,'revive')
 }
 window.advance=()=>{state.time=-1;state.players[1].hp=0;tick(.016);state.time=0;tick(.016)}
+window.fight=()=>{state.time=70;pitch=.17}

@@ -1,4 +1,4 @@
-# BRG · Eclipse Arena
+# BRG · Strikefront
 
 The playable static build is in [arena](../arena). Serve the directory over HTTPS or run `python -m http.server 8080 --directory arena` from the repository root and open http://localhost:8080. Opening a local HTML file directly will block module and asset requests. No bundler, Git LFS download or Firebase login is needed for guest mode. Use a WebGL 2 browser in landscape. The GitHub Actions BRG-Web artifact contains the ready-to-serve site.
 
@@ -18,4 +18,6 @@ This is a host-simulated web prototype. No anti-cheat server, host migration or 
 
 Run the BRG web checks workflow to test browser rendering and permission rules. The browser test accelerates round endings in a temporary copy after packaging. The emulator uses a demo project. Neither test signs up real accounts or publishes production rules.
 
-The bundled characters, guns and maps derive from the supplied LFS-Uploads files. Crew combines Vanguard clips and an approximate custom skin bind for Standing Man. Playable navigation uses one sampled walkable layer per map. Some upstairs areas, jumps over cover and interior paths are unavailable. Materials and textures are simplified. The .glb.00 and following parts are concatenated by the browser. Keep them together. Review the original asset licenses before public distribution. The renderer uses Three.js r174 (see arena/three/LICENSE).
+The bundled characters, guns and maps derive from the supplied LFS-Uploads files. Crew combines Vanguard clips and an approximate custom skin bind for Standing Man. Playable navigation uses one sampled walkable layer per map. Some upstairs areas, jumps over cover and interior paths are unavailable. HD uses the four supplied GLBs directly and three FBX conversions with PNG textures. Smooth uses smaller versions with simplified materials. HD files under hd are split into 750000 byte pieces. Each round loads its own map. The .glb.00 and following parts are concatenated by the browser. Keep them together. Review the original asset licenses before public distribution. The renderer uses Three.js r174 (see arena/three/LICENSE).
+
+The start screen advances to email access automatically. Use the HD button in the lobby to switch profiles.

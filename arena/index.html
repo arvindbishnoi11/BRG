@@ -1,18 +1,23 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BRG • Eclipse Arena</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BRG // STRIKEFRONT</title><link rel="stylesheet" href="style.css">
 <body>
 <canvas id="world"></canvas>
 <section id="entry">
-<div class="brand"><i>◩</i> BRG <small> / &nbsp; ARENA</small></div>
-<div id="splash"><label>SEASON 01 &nbsp; / &nbsp; TEAM DEATHMATCH</label><h1>ECLIPSE<br><em>ARENA</em></h1><div id="load">Preparing operators…</div><progress id="progress" value="5" max="100"></progress><button id="enter" hidden>ENTER ARENA &nbsp; ↗</button></div>
+<div class="brand"><i>◩</i> BRG <small> // STRIKEFRONT</small></div>
+<div id="splash">
+<div class="symbol"><svg viewBox="0 0 105 62" width="106" aria-hidden="true"><path fill="#ffb133" d="M20 4H96L84 18H34L50 31H26L4 13Z M10 24L50 58L94 23H71L50 40L29 24Z"/></svg>
+<h1>BRG</h1><strong>STRIKEFRONT</strong><small>SEASON 01 &nbsp; / &nbsp; TEAM DEATHMATCH</small></div>
+<div class="loading"><div><span id="load">Starting engine</span><b id="percent">0%</b></div><progress id="progress" value="0" max="100"></progress></div>
+</div>
 <form id="auth" hidden><label>BRG &nbsp; / &nbsp; PLAYER ACCESS</label><h2 id="title">Sign in</h2><input id="name" placeholder="Callsign" maxlength="16" hidden><input id="email" placeholder="Email address" type="email" required autocomplete="email"><input id="password" placeholder="Password · 6+ characters" type="password" autocomplete="current-password" required minlength="6"><div id="error"></div><button id="login">SIGN IN</button><button type="button" class="dark" id="toggle">Create account</button><button type="button" class="link" id="guest">Play offline as guest →</button></form>
 </section>
 <section hidden id="lobby">
-<header><div class="brand"><i>◩</i> BRG</div><div><b id="callsign"></b><small id="userid"></small></div><div class="spacer"></div><button class="dark" id="friends">FRIENDS</button><button class="dark" id="sound">SOUND ON</button><button class="dark" id="logout">EXIT</button></header>
-<aside><label>01 &nbsp; / &nbsp; ECLIPSE</label><h2>Squad<br>deck</h2><b id="rank"></b><small id="stats"></small><hr><button class="dark" id="armory">LOADOUT</button><button class="dark" id="maps">7 ARENAS</button><button class="dark" id="help">CONTROLS</button></aside>
+<header><div class="brand"><i>◩</i> BRG</div><div><b id="callsign"></b><small id="userid"></small></div><div class="spacer"></div><button class="dark" id="quality">HD</button><button class="dark" id="friends">FRIENDS</button><button class="dark" id="sound">SOUND ON</button><button class="dark" id="logout">EXIT</button></header>
+<aside><label>01 &nbsp; / &nbsp; STRIKEFRONT</label><h2>Squad deck</h2><b id="rank"></b><small id="stats"></small><hr><button class="dark" id="armory">LOADOUT</button><button class="dark" id="maps">7 ARENAS</button><button class="dark" id="help">CONTROLS</button></aside>
 <div id="skin"><button id="swap" class="dark">‹ &nbsp; VANGUARD &nbsp; ›</button><button class="dark" id="emote">EMOTE</button></div>
 <article><label>PLAYLIST &nbsp; / &nbsp; 07 ROUNDS</label><h2>Team<br>deathmatch</h2><div id="mode" class="row"><button>Normal</button><button>Ranked</button></div><div id="size" class="row"><button>1v1</button><button>2v2</button><button>4v4</button></div><p id="info"></p><button id="play">PLAY</button><button class="dark" id="rooms">CUSTOM ROOM</button></article>
 </section>
 <section id="hud" hidden><div id="score"></div><div id="match"></div><div id="life"></div><div id="cross">+</div><div id="ammo"></div><div id="feed"></div><button id="pause" class="dark">Ⅱ</button><canvas id="radar" width="158" height="158"></canvas><div id="touch"><div id="stick"><i></i></div><button data-key="shoot">FIRE</button><button data-key="Space">↑</button><button data-key="KeyR">R</button><button data-key="KeyC">↓</button></div><div id="brief" hidden><label id="deadline"></label><div id="kits"></div></div>
 <div id="tools"><button id="wall">G · Barrier</button><button id="med">H · Heal</button><button id="save">E · Revive</button><button id="table">Tab · Stats</button></div><div id="squad"></div><div id="numbers"></div><div id="board" hidden></div><div id="damage"></div></section>
+<section id="deploy" hidden><div class="brand">BRG <small>// STRIKEFRONT</small></div><div class="loading"><label id="route"></label><h2 id="place"></h2><div><span id="task">Loading terrain</span><b id="pct"></b></div><progress max="100" value="0" id="bar"></progress><button id="abort" hidden>Back to lobby</button></div></section>
 <dialog id="box"></dialog><div id="toast" hidden></div>
-<script type="module" src="app.js"></script></body></html>
+<script type="module">import('./app.js').catch(e=>{document.getElementById('load').textContent='Start failed · Check WebGL 2 and reload';console.error(e)})</script></body></html>
