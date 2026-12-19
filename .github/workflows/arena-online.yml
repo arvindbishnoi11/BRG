@@ -1,0 +1,31 @@
+name: Local multiplayer smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/arena-online.yml','arena-dev/online.cjs']
+permissions:
+  contents: read
+jobs:
+  online:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - working-directory: arena-dev
+        run: |
+          npm install --ignore-scripts firebase-tools@14.12.1 firebase@11.10.0 playwright-core@1.55.0 esbuild@0.25.5
+          echo 'export {initializeApp} from "firebase/app";export {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile} from "firebase/auth";export {getDatabase,connectDatabaseEmulator,ref,set,get,onValue,onDisconnect} from "firebase/database"' > sdk.js
+          ./node_modules/.bin/esbuild sdk.js --bundle --format=esm --outfile=../arena/cloud.js
+          sed -i "s/brggame-29300-default-rtdb/demo-brg-default-rtdb/g;s/brggame-29300/demo-brg/g;s/apiKey:.*/apiKey:'demo-test',/" ../arena/firebase.js
+          echo "F.connectAuthEmulator(auth,'http://127.0.0.1:9099');F.connectDatabaseEmulator(db,'127.0.0.1',9000)" >> ../arena/firebase.js
+          python3 -m http.server 8765 --directory ../arena &
+          ./node_modules/.bin/firebase emulators:exec --only auth,database --project demo-brg 'node online.cjs'
