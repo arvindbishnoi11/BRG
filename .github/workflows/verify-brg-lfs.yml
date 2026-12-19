@@ -1,0 +1,70 @@
+name: Verify BRG LFS assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-brg-lfs.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Fetch current assets
+        id: fetch
+        continue-on-error: true
+        run: git lfs fetch --include="" --exclude="" origin HEAD
+      - name: Verify sizes and SHA-256
+        if: always() && steps.fetch.outcome != 'skipped'
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, re, subprocess, collections
+          Path = pathlib.Path
+          rows = []
+          objects = {}
+          types = collections.Counter()
+          for entry in subprocess.check_output(['git','ls-tree','-rlz','HEAD']).split(b'\0'):
+              if not entry: continue
+              meta, name = entry.split(b'\t',1)
+              mode, kind, blob, size = meta.split()
+              if kind != b'blob' or int(size)>1024: continue
+              pointer = subprocess.check_output(['git','cat-file','blob',blob])
+              if not pointer.startswith(b'version https://git-lfs.github.com/spec/v1'): continue
+              oid = re.search(rb'^oid sha256:([0-9a-f]{64})$',pointer,re.M)
+              length = re.search(rb'^size (\d+)$',pointer,re.M)
+              name = os.fsdecode(name)
+              if not oid or not length:
+                  rows.append(dict(path=name,status='invalid pointer'))
+                  continue
+              key = oid[1].decode()
+              n = int(length[1])
+              if key not in objects:
+                  p = Path('.git/lfs/objects') / key[:2] / key[2:4] / key
+                  if p.is_file():
+                      with p.open('rb') as f:
+                          digest = hashlib.file_digest(f,'sha256').hexdigest()
+                      objects[key] = (p.stat().st_size, digest)
+                  else:
+                      objects[key] = (None,None)
+              actual, digest = objects[key]
+              status = 'missing' if actual is None else 'ok' if (actual,digest)==(n,key) else 'mismatch'
+              types[Path(name).suffix.lower()] += 1
+              rows.append(dict(path=name,bytes=n,sha256=key,status=status))
+          bad = [r for r in rows if r['status']!='ok']
+          summary = dict(files=len(rows),verified=len(rows)-len(bad),failed=len(bad),unique=len(objects),verified_bytes=sum(r.get('bytes',0) for r in rows if r['status']=='ok'),types=types)
+          print('BRG_RESULT',json.dumps(summary))
+          for r in bad[:20]: print('FAILED',json.dumps(r))
+          Path('brg-inventory.json').write_text(json.dumps(dict(summary=summary,assets=rows),indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              print('### BRG LFS verification\n\n    '+json.dumps(summary),file=out)
+          if bad or not rows or '${{ steps.fetch.outcome }}' != 'success': raise SystemExit(1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brg-inventory
+          path: brg-inventory.json
+          retention-days: 7
