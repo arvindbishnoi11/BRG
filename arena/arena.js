@@ -39,7 +39,7 @@ function model(skin,gun,team){
  const marker=mesh(new T.OctahedronGeometry(.09),team?0xff632f:0x27deff);marker.position.y=2.06;marker.material.emissive.copy(marker.material.color)
  root.add(body,rifle,flash,marker,shadow);scene.add(root)
  let current
- return {root,marker,flash,pose(name,dt){
+ return {root,marker,flash,gun,pose(name,dt){
   const action=actions[name]||actions.Idle
   if(current!==action){
    current?.fadeOut(.14);current=action;action.reset().fadeIn(.14).play()
@@ -73,10 +73,65 @@ export async function boot(){
  preview(0,0);requestAnimationFrame(loop)
 }
 const keys={},joy={x:0,z:0}
+let chosen=0,showTable=false,signals={g:0,h:0},walls=[],hitUntil=0
+const validGun=n=>Number.isInteger(n)&&n>=0&&n<guns.length
+const kitButtons=guns.map(([name,capacity,damage,delay],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<b>'+(i+1)+'　'+name+'</b><small>'+capacity+' MAG · '+damage+' DMG</small><meter min="0" max="15" value="'+1/delay+'"></meter>'
+ b.onclick=()=>{chosen=i;sound(710)}
+ $('kits').appendChild(b);return b
+})
+function skill(k){if(!loading&&state?.phase==='fight'&&state.time<=75)signals[k]++}
+$('wall').onclick=()=>skill('g')
+$('med').onclick=()=>skill('h')
+$('table').onclick=()=>showTable=!showTable
+$('save').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyE=true}
+$('save').onlostpointercapture=()=>keys.KeyE=false
+const inWall=(w,x,z,pad=.23)=>Math.abs((x-w.x)*Math.cos(w.a)-(z-w.z)*Math.sin(w.a))<1.7+pad&&Math.abs((x-w.x)*Math.sin(w.a)+(z-w.z)*Math.cos(w.a))<.11+pad
+function clearBarriers(){
+ for(const m of walls){scene.remove(m);m.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
+ walls=[]
+}
+function drawWalls(){
+ const active=state.walls||[]
+ if(walls.length!==active.length||active.some((w,i)=>walls[i]?.name!==w.id)){
+  clearBarriers()
+  for(const w of active){
+   const m=new T.Group();m.name=w.id;m.position.set(w.x,w.y,w.z);m.rotation.y=w.a
+   for(let j=-2;j<=2;j++){
+    const panel=mesh(new T.BoxGeometry(.66,2.18-Math.abs(j)*.11,.18),w.team===local%2?0x087298:0xbb4128)
+    panel.position.set(j*.68,1.04,0);panel.material.emissive.setHex(w.team===local%2?0x063e54:0x500e08)
+    const rim=mesh(new T.BoxGeometry(.65,.045,.21),0xffffff);rim.position.y=.91-Math.abs(j)*.055;panel.add(rim);m.add(panel)
+   }
+   scene.add(m);walls.push(m)
+  }
+ }
+ active.forEach((w,i)=>walls[i].visible=w.ttl>1||Math.sin(t*28)>-.25)
+}
+function updateHUD(ps,p){
+ const buying=state.phase==='fight'&&state.time>75
+ $('brief').hidden=!buying;$('tools').hidden=buying
+ if(buying){
+  $('deadline').textContent=maps[round].toUpperCase()+'   /   CHOOSE A WEAPON   ·   '+Math.ceil(state.time-75)+'s'
+  kitButtons.forEach((b,i)=>b.classList.toggle('active',i===chosen))
+ }
+ $('wall').textContent='G · Wall ×'+p.wall
+ $('med').textContent=p.heal>0?'Healing '+p.heal.toFixed(1):'H · Kit ×'+p.kit
+ $('save').textContent=p.rev>0?'Reviving '+p.rev.toFixed(1):'E · Revive'
+ $('save').hidden=ps.length===2
+ $('squad').textContent=ps.map((v,i)=>i%2===local%2?(v.bleed>0?'✚ '+Math.ceil(v.bleed)+'s':v.hp+' HP')+'  '+net.roster[i].name:'').filter(Boolean).join('\n')
+ $('board').hidden=!(showTable||keys.Tab||state.phase==='end')
+ if(!$('board').hidden){
+  $('board').textContent='PLAYER                  KO   DMG   HS   SAVES\n'+ps.map((v,i)=>(i%2===local%2?'◆ ':'◇ ')+net.roster[i].name.slice(0,16).padEnd(18)+[v.k,v.dmg,v.head,v.saves].map(x=>String(x).padStart(6)).join('')).join('\n')
+ }
+ if(t>hitUntil)$('numbers').textContent=''
+}
 let yaw=0,pitch=0,fire=false,look=null
 function clear(){for(let k in keys)keys[k]=false;fire=zoom=false;joy.x=joy.z=0}
 addEventListener('blur',clear)
-addEventListener('keydown',e=>{if(!state||$('box').open)return;keys[e.code]=true;if(e.code==='Escape')pause()})
+addEventListener('keydown',e=>{if(!state||$('box').open)return;if(e.code==='Tab')e.preventDefault()
+ if(!e.repeat){if(e.code==='KeyG')skill('g');if(e.code==='KeyH')skill('h');if(/^Digit[1-6]$/.test(e.code)&&state.time>75)chosen=Number(e.code.at(-1))-1}
+ keys[e.code]=true;if(e.code==='Escape')pause()})
 addEventListener('keyup',e=>keys[e.code]=false)
 function turn(x,y){yaw-=x*(zoom?.0014:.0034);pitch=T.MathUtils.clamp(pitch-y*.003,-.62,.6)}
 $('hud').onpointerdown=e=>{
@@ -98,7 +153,7 @@ const stick=$('stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
 stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId)){let b=stick.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*2-1,z=1-(e.clientY-b.top)/b.height*2,d=Math.max(1,Math.hypot(x,z));joy.x=x/d;joy.z=z/d;stick.firstChild.style.transform='translate('+joy.x*95+'%,'+-joy.z*95+'%)'}}
 stick.onlostpointercapture=()=>{joy.x=joy.z=0;stick.firstChild.style.transform=''}
-function input(){return {x:joy.x+Number(!!keys.KeyD)-Number(!!keys.KeyA),z:joy.z+Number(!!keys.KeyW)-Number(!!keys.KeyS),yaw,pitch,f:!!(fire||keys.shoot),c:!!keys.KeyC,r:!!keys.KeyR,j:!!keys.Space,s:!!keys.ShiftLeft}}
+function input(){return {pick:chosen,round,g:signals.g,h:signals.h,help:!!keys.KeyE,x:joy.x+Number(!!keys.KeyD)-Number(!!keys.KeyA),z:joy.z+Number(!!keys.KeyW)-Number(!!keys.KeyS),yaw,pitch,f:!!(fire||keys.shoot),c:!!keys.KeyC,r:!!keys.KeyR,j:!!keys.Space,s:!!keys.ShiftLeft}}
 function pause(){if(finished)return;clear();document.exitPointerLock();net?.menu()}
 $('pause').onclick=pause
 function grid([x,z,w,h,a]){
@@ -116,10 +171,14 @@ function grid([x,z,w,h,a]){
  return {at,px,pz,w,a,field,bases}
 }
 function clearWorld(){
+ clearBarriers();showTable=false;$('board').hidden=$('brief').hidden=$('tools').hidden=true
+ $('squad').textContent=$('numbers').textContent='';signals={g:0,h:0}
+
  for(let u of units)u.dispose();units=[]
  if(arena){scene.remove(arena);arena.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(let m of [].concat(o.material)){m.map?.dispose();m.dispose()}}});arena=null}
 }
 async function loadRound(r){
+ document.exitPointerLock();chosen=net.roster[local].gun
  loading=true;round=r;clearWorld();let id=++token
  $('match').textContent='Deploying · '+maps[r]
  try{
@@ -131,9 +190,10 @@ async function loadRound(r){
  units=net.roster.map((u,i)=>model(u.skin,u.gun,i%2))
  const list=net.roster.map((u,i)=>{
   let team=i%2,q=bases[team][[0,17,34,56][i>>1]],op=bases[1-team][0],x=px(q),z=pz(q)
-  return {x,z,y:a[q],yaw:Math.atan2(x-px(op),z-pz(op)),hp:100,ammo:guns[u.gun][1],cd:0,re:0,j:0,vy:0,pose:'Aim',shots:0,k:state.players?.[i]?.k||0}
+  const prior=state.players?.[i]
+  return {gun:u.gun,wall:1,kit:1,heal:0,bleed:0,rev:0,saves:prior?.saves||0,head:prior?.head||0,dmg:prior?.dmg||0,x,z,y:a[q],yaw:Math.atan2(x-px(op),z-pz(op)),hp:100,ammo:guns[u.gun][1],cd:0,re:0,j:0,vy:0,pose:'Aim',shots:0,k:state.players?.[i]?.k||0}
  })
- if(net.host){state.players=list;state.time=78;state.phase='fight';state.r=r;state.note=''}
+ if(net.host){state.players=list;state.walls=[];state.time=82;state.phase='fight';state.r=r;state.note=''}
  yaw=(net.host?list:state.players)[local].yaw;pitch=0;loading=false;clear()
  }catch(e){if(id===token){console.error(e);$('match').textContent='Map load failed · use pause to leave'}}
 }
@@ -155,13 +215,13 @@ const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 function visible(p,q){
  let n=Math.ceil(dist(p,q)*3)
  for(let i=1;i<n;i++){let f=i/n,y=nav.a[nav.at(p.x+(q.x-p.x)*f,p.z+(q.z-p.z)*f)]
- if(y==null||y>p.y+1+(q.y-p.y)*f)return false}
+ if(y==null||y>p.y+1+(q.y-p.y)*f||(state.walls||[]).some(w=>inWall(w,p.x+(q.x-p.x)*f,p.z+(q.z-p.z)*f,.09)))return false}
  return true
 }
 function bot(i,p){
  let pool=state.players.map((q,k)=>({q,k})).filter(({q,k})=>k%2!==i%2&&q.hp>0).sort((a,b)=>dist(p,a.q)-dist(p,b.q))
  if(!pool.length)return {}
- let q=pool[0].q,u=units[i],d=dist(p,q),gun=net.roster[i].gun
+ let q=pool[0].q,u=units[i],d=dist(p,q),gun=p.gun
  if(d<Math.min(34,guns[gun][4])&&visible(p,q)){
   let err=(Math.sin(t*3.3+i*6)*.105+Math.cos(2*t+i)*.071)
   return {yaw:Math.atan2(p.x-q.x,p.z-q.z)+err,z:d>13?.65:0,f:t%2.5<1.5,pitch:Math.atan2(q.y-p.y-.2,d)}
@@ -179,15 +239,49 @@ function tick(dt){
    else loadRound(round+1)
   }return
  }
- state.time-=dt;if(state.time>75)return
  const ps=state.players
+ state.time-=dt
+ if(state.time>75){
+  ps.forEach((p,i)=>{
+   const u=net.roster[i],cmd=net.inputs[u.id]
+   let pick=i===local?chosen:u.bot?(i+round)%6:cmd?.round===round?cmd.pick:p.gun
+   if(validGun(pick)){p.gun=pick;p.ammo=guns[pick][1]}
+  });return
+ }
+ state.walls=(state.walls||[]).filter(w=>(w.ttl-=dt)>0)
+ for(const v of ps)if(v.bleed>0)v.bleed=Math.max(0,v.bleed-dt)
+
  ps.forEach((p,i)=>{
   if(p.hp<=0)return
   let u=net.roster[i],cmd=i===local?input():u.bot?bot(i,p):net.inputs[u.id]||{}
-  const [name,cap,power,delay,range]=guns[u.gun],x=+cmd.x||0,z=+cmd.z||0
+  if(!u.bot&&cmd.round!==round)return
+  const [name,cap,power,delay,range]=guns[p.gun],x=T.MathUtils.clamp(+cmd.x||0,-1,1),z=T.MathUtils.clamp(+cmd.z||0,-1,1)
+  const buddy=ps.find((v,k)=>k%2===i%2&&v.bleed>0&&dist(p,v)<2.5&&visible(p,v))
+  if(buddy&&(cmd.help||u.bot)){
+   p.rev+=dt;p.pose='Crouch'
+   if(p.rev>=2){buddy.hp=45;buddy.bleed=0;buddy.pose='Aim';p.rev=0;p.saves++;state.note=u.name+' · REVIVE'}
+   return
+  }
+  p.rev=0
+  if(cmd.h&&cmd.h!==p.lastH){
+   p.lastH=cmd.h
+   if(p.hp<100&&p.kit&&!p.heal){p.heal=2.4;p.kit--}
+  }
+  if(p.heal>0){
+   p.heal=Math.max(0,p.heal-dt);p.pose='Reload'
+   if(!p.heal)p.hp=Math.min(100,p.hp+65)
+   return
+  }
   p.yaw=Number.isFinite(cmd.yaw)?cmd.yaw:p.yaw
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=(cmd.c?2:cmd.s?7:u.bot?3.65:5)*dt/Math.max(1,Math.hypot(x,z))
-  function move(X,Z){let y=nav.a[nav.at(X,Z)];if(y!=null&&Math.abs(y-p.y)<.46){p.x=X;p.z=Z;p.y=y}}
+  if(cmd.g&&cmd.g!==p.lastG&&p.wall){
+   p.lastG=cmd.g
+   let w={x:p.x-2*s,z:p.z-2*c,y:p.y,a:p.yaw,team:i%2,id:'w'+i,ttl:12}
+   if(nav.a[nav.at(w.x,w.z)]!=null&&!ps.some(v=>inWall(w,v.x,v.z))){
+    state.walls.push(w);p.wall--
+   }
+  }
+  function move(X,Z){if(state.walls.some(w=>inWall(w,X,Z)))return;let y=nav.a[nav.at(X,Z)];if(y!=null&&Math.abs(y-p.y)<.46){p.x=X;p.z=Z;p.y=y}}
   move(p.x+speed*(x*c-z*s),p.z);move(p.x,p.z+speed*(-x*s-z*c))
   if(cmd.j&&p.j===0)p.vy=5.3
   p.vy-=dt*14;p.j=Math.max(0,p.j+p.vy*dt);if(p.j===0)p.vy=0
@@ -202,10 +296,12 @@ function tick(dt){
    if(k%2===i%2||q.hp<=0)return
    let dx=q.x-p.x,dz=q.z-p.z,d=-dx*s-dz*c,side=Math.abs(dx*c-dz*s)
    let height=p.y+p.j+1.43+Math.tan(+cmd.pitch||0)*d-q.y-q.j
-   if(d>0&&d<best&&side<.43+d*(u.gun===3?.087:.013)&&height>-.05&&height<(q.pose==='Crouch'?1.5:1.95)&&visible(p,q)){target=k;best=d;head=height>1.57}
+   if(d>0&&d<best&&side<.43+d*(p.gun===3?.087:.013)&&height>-.05&&height<(q.pose==='Crouch'?1.5:1.95)&&visible(p,q)){target=k;best=d;head=height>1.57}
   })
   if(target>=0){
-   let q=ps[target];q.hp=Math.max(0,q.hp-Math.round(power*(head?1.8:1)*(u.bot?.58:1)));p.hit=p.shots
+   let q=ps[target],loss=Math.min(q.hp,Math.round(power*(head?1.8:1)*(u.bot?.58:1)))
+   q.hp-=loss;p.hit=p.shots;p.dmg+=loss;p.lastDamage=loss;p.critical=head;if(head)p.head++
+   if(!q.hp&&ps.some((v,k)=>k!==target&&k%2===target%2&&v.hp>0)){q.bleed=12;q.heal=0;q.rev=0}
    if(!q.hp){q.pose='Down';p.k++;state.note=u.name+'  ›  '+net.roster[target].name}
   }
  })
@@ -216,19 +312,24 @@ function tick(dt){
   state.phase='end';state.winner=winner;state.time=3
  }
 }
-function finish(){if(finished)return;finished=true;net.finish(state.score[local%2],state.score[1-local%2],state.players[local].k)}
+function finish(){if(finished)return;finished=true;net.finish(state.score[local%2],state.score[1-local%2],state.players[local])}
 function draw(dt){
  let ps=state.players,p=ps[local],team=local%2
  if(!p||units.length!==ps.length)return
+ updateHUD(ps,p);drawWalls()
  const ctx=$('radar').getContext('2d');ctx.clearRect(0,0,158,158)
  let q=nav.at(p.x,p.z);ctx.fillStyle='#75909d80'
  for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++)if(nav.a[q+i+j*nav.w]!=null)ctx.fillRect(78+i*4,78+j*4,4,4)
  ps.forEach((v,i)=>{
-  let u=units[i];u.root.position.set(v.x,v.y+v.j,v.z);u.root.rotation.y=(i===local?yaw:v.yaw)+Math.PI
-  u.pose(v.pose,dt);u.marker.visible=i!==local&&v.hp>0&&(team===i%2||visible(p,v))
+  let u=units[i]
+  if(v.gun!==u.gun&&validGun(v.gun)){u.dispose();units[i]=u=model(net.roster[i].skin,v.gun,i%2)}
+  u.root.position.set(v.x,v.y+v.j,v.z);u.root.rotation.y=(i===local?yaw:v.yaw)+Math.PI
+  u.pose(v.pose,dt);u.marker.visible=i!==local&&(v.hp>0||v.bleed>0&&i%2===team)&&(team===i%2||visible(p,v))
   if(u.shots!==v.shots&&v.shots){
    u.last=t;if(i===local||dist(p,v)<22)sound(i===local?205:98)
-   if(i===local&&v.hit===v.shots){$('cross').style.color='orange';$('cross').textContent='×';setTimeout(()=>{$('cross').style.color='';$('cross').textContent='+'},145)}
+   if(i===local&&v.hit===v.shots){
+    hitUntil=t+.42;$('numbers').textContent=(v.critical?'HEADSHOT  ':'')+v.lastDamage;sound(v.critical?1190:710,.07)
+    $('cross').style.color='orange';$('cross').textContent='×';setTimeout(()=>{$('cross').style.color='';$('cross').textContent='+'},145)}
   }
   u.shots=v.shots;u.flash.visible=t-u.last<.06
   if(v.hp>0&&(i%2===team||visible(p,v))){ctx.fillStyle=i===local?'white':i%2===team?'cyan':'coral';ctx.beginPath();ctx.arc(79+(v.x-p.x)*8,79+(v.z-p.z)*8,4,0,7);ctx.fill()}
@@ -242,11 +343,11 @@ function draw(dt){
  if(!zoom)for(let i=1;i<=14;i++){let point=eye.clone().addScaledVector(offset,i/14);if(nav.a[nav.at(point.x,point.z)]==null)break;cam=point}
  units[local].root.visible=cam.distanceTo(eye)>.63
  camera.position.copy(cam);camera.lookAt(eye.addScaledVector(dir,14));camera.fov=zoom?38:65;camera.updateProjectionMatrix()
- $('score').textContent=state.score[team]+'　 R'+(round+1)+'/7 · '+Math.max(0,Math.ceil(state.time))+'s　 '+state.score[1-team]
+ $('score').textContent=state.score[team]+'　 R'+(round+1)+'/7 · '+Math.min(75,Math.max(0,Math.ceil(state.time)))+'s　 '+state.score[1-team]
  $('life').textContent='✚ '+p.hp+' HP　 /　 '+p.k+' KOs'
- $('ammo').textContent=guns[net.roster[local].gun][0]+'　'+(p.re>0?'RELOAD':p.ammo+' / ∞')
+ $('ammo').textContent=guns[p.gun][0]+'　'+(p.re>0?'RELOAD':p.ammo+' / ∞')
  $('feed').textContent=state.note||maps[round]
- $('match').textContent=state.phase==='end'?(state.winner<0?'DRAW':state.winner===team?'ROUND WON':'ROUND LOST'):state.time>75?maps[round]+' · '+Math.ceil(state.time-75):!p.hp?'ELIMINATED':!document.pointerLockElement&&matchMedia('(pointer:fine)').matches?'Click to aim':''
+ $('match').textContent=state.phase==='end'?(state.winner<0?'DRAW':state.winner===team?'ROUND WON':'ROUND LOST'):state.time>75?'':p.bleed>0?'DOWN · '+Math.ceil(p.bleed)+' s':!p.hp?'ELIMINATED':!document.pointerLockElement&&matchMedia('(pointer:fine)').matches?'Click to aim':''
 }
 function loop(ms){
  requestAnimationFrame(loop)

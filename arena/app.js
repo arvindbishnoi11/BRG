@@ -52,7 +52,7 @@ $('sound').onclick=()=>{muted=!muted;mute(muted);$('sound').textContent=muted?'S
 $('swap').onclick=()=>{skin=1-skin;$('swap').textContent=skin?'‹  RANGER  ›':'‹  VANGUARD  ›';preview(skin,gun)}
 $('emote').onclick=emote
 $('maps').onclick=()=>popup('Rotation',maps.map((m,i)=>'<p>0'+(i+1)+' &nbsp; / &nbsp; '+m+'</p>').join(''))
-$('help').onclick=()=>popup('Controls','<p>WASD move · Shift sprint · Space jump · C crouch · R reload</p><p>Click to capture mouse. Left click fires. Hold right click to aim. Esc releases the mouse. Press Ⅱ to leave.</p><p>Touch: drag the left stick to move, drag the right side to aim. Use FIRE, ↑ jump, ↓ crouch and R reload.</p><p>Eliminate the other team or lead on remaining HP at timeout. All seven rounds count.</p>')
+$('help').onclick=()=>popup('Controls','<p>WASD move · Shift sprint · Space jump · C crouch · R reload</p><p>Pick 1–6 before each round. G deploys a 12s barrier. H heals up to 65 HP. Hold E within 2.5m for two seconds to revive. Tab shows team stats.</p><p>Click to capture mouse. Left click fires. Hold right click to aim. Esc releases the mouse. Press Ⅱ to leave.</p><p>Touch: drag the left stick to move, drag the right side to aim. Use FIRE, ↑ jump, ↓ crouch and R reload.</p><p>Eliminate the other team or lead on remaining HP at timeout. All seven rounds count.</p>')
 $('armory').onclick=()=>{
  popup('Loadout',guns.map(([n,m,d,r],i)=>'<button class="'+(i===gun?'active':'dark')+'" data-g="'+i+'">'+n+' &nbsp; / &nbsp; '+m+' rounds · '+d+' DMG</button>').join(''))
  box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{gun=+b.dataset.g;preview(skin,gun);status();box.close()})
@@ -87,13 +87,13 @@ function reset(){
  disconnect=null;owner=false;playing=false;box.close()
 }
 function leaveGame(){leave();reset();status()}
-function finish(a,b,k){
+function finish(a,b,{k,dmg,head,saves}){
  let change=matchRank?(a>b?25:a<b?-12:0):0
  stats.rp=Math.max(0,stats.rp+change);stats.k+=k;if(a>b)stats.w++
  localStorage.setItem('brg.'+me.id,JSON.stringify(stats))
  if(!guest)write('progress/'+me.id,stats).catch(fail)
  document.exitPointerLock()
- popup(a>b?'Victory':a<b?'Defeat':'Draw','<h2>'+a+' — '+b+'</h2><p>7 rounds · '+k+' eliminations '+(matchRank?' · '+(change>0?'+':'')+change+' RP':'')+'</p>',leaveGame)
+ popup(a>b?'Victory':a<b?'Defeat':'Draw','<h2>'+a+' — '+b+'</h2><p>7 rounds · '+k+' KOs · '+dmg+' damage · '+head+' head hits · '+saves+' revives '+(matchRank?' · '+(change>0?'+':'')+change+' RP':'')+'</p>',leaveGame)
  $('back').textContent='RETURN TO LOBBY'
 }
 function launch(roster,isRank){

@@ -10,7 +10,7 @@ The playable static build is in [arena](../arena). Serve the directory over HTTP
 
 ## Gameplay
 
-WASD movement, Shift sprint, Space jump, C crouch, R reload. Click to lock the mouse and shoot with left click, hold right click to aim. Esc unlocks. Touch devices have a left movement pad and right drag aim. In a round, wipe the other team or lead on remaining HP at 75 seconds. Ties are draws. All seven maps rotate once per match. The lobby loadout selects one weapon for the match. Ranked wins give 25 RP, losses cost 12 RP with a zero floor.
+WASD movement, Shift sprint, Space jump, C crouch, R reload. Click to lock the mouse and shoot with left click, hold right click to aim. Esc unlocks. Touch devices have a left movement pad and right drag aim. In a round, wipe the other team or lead on remaining HP at 75 seconds. Ties are draws. All seven maps rotate once per match. The lobby loadout picks a default. Select 1–6 in the first seven seconds of each round. G deploys a 12 second barrier, H uses a healing kit, E revives a nearby downed ally after a two second hold. Tab opens the scoreboard. Ranked wins give 25 RP, losses cost 12 RP with a zero floor.
 
 ## Scope and verification
 

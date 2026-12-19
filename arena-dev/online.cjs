@@ -25,7 +25,7 @@ const fs=require('fs')
   await c.click('#rooms');await c.fill('#code',code);await c.click('#join')
   await a.waitForSelector('#team p:nth-child(2)');await a.click('#go')
   for(let p of [a,c])await p.waitForSelector('#score:text("R1/7")')
-  console.log('PASS private room sync')
+  await c.click('#kits button:nth-child(5)');await c.waitForSelector('#ammo:text("SVD")');console.log('PASS private room sync and remote loadout')
   for(let p of [c,a]){await p.click('#pause');await p.click('#quit')}
   for(let p of [a,c]){
    await p.click('#mode button:nth-child(2)');await p.click('#play')

@@ -15,6 +15,7 @@ const {chromium}=require('playwright-core');
  await p.click('#size button:last-child');await p.click('#play')
  for(let i=0;i<7;i++){
  await p.waitForFunction(n=>document.querySelector('#score').textContent.includes('R'+n+'/7'),i+1)
+ if(!i){await shot('loadout');await p.evaluate(()=>window.mechanics());await shot('combat')}
  await p.keyboard.down('w');await shot('map'+i);await p.keyboard.up('w')
  await p.evaluate(()=>window.advance())
  }

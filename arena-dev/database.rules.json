@@ -1,63 +1,88 @@
 {
- "rules":{
-  "arena":{
-   "players":{"$uid":{
-    ".read":"auth != null",
-    ".write":"auth != null && auth.uid == $uid",
-    ".validate":"newData.hasChildren(['name'])",
-    "name":{".validate":"newData.isString() && newData.val().length <= 16"},
-    "$extra":{".validate":false}
-   }},
-   "progress":{"$uid":{
-    ".read":"auth != null && auth.uid == $uid",
-    ".write":"auth != null && auth.uid == $uid",
-    ".validate":"newData.hasChildren(['rp','k','w'])",
-    "$field":{".validate":"newData.isNumber() && newData.val() >= 0 && ($field == 'rp' || $field == 'k' || $field == 'w')"}
-   }},
-   "requests":{"$to":{
-    ".read":"auth != null && auth.uid == $to",
-    "$from":{
-     ".read":"auth != null && auth.uid == $from",
-     ".write":"auth != null && auth.uid == $from && $to != $from",
-     ".validate":"newData.val() == true"
+  "rules": {
+    "arena": {
+      "players": {
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "$extra": {
+            ".validate": false
+          }
+        }
+      },
+      "progress": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren(['rp','k','w'])",
+          "$field": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && ($field == 'rp' || $field == 'k' || $field == 'w')"
+          }
+        }
+      },
+      "requests": {
+        "$to": {
+          ".read": "auth != null && auth.uid == $to",
+          "$from": {
+            ".read": "auth != null && auth.uid == $from",
+            ".write": "auth != null && auth.uid == $from && $to != $from",
+            ".validate": "newData.val() == true && root.child('arena/players').child($to).exists()"
+          }
+        }
+      },
+      "queue": {
+        "$size": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.child('host').val() == auth.uid && root.child('arena/rooms').child(newData.child('code').val()).child('config/host').val() == auth.uid",
+          ".validate": "newData.child('code').isString() && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && ($size == '1' || $size == '2' || $size == '4') && root.child('arena/rooms').child(newData.child('code').val()).child('config/ranked').val() == true",
+          "$key": {
+            ".validate": "$key == 'code' || $key == 'host' || $key == 'at'"
+          }
+        }
+      },
+      "rooms": {
+        "$code": {
+          ".write": "auth != null && $code.matches(/^[A-Z2-9]{7}$/) && ((!data.exists() && !newData.hasChild('frame') && !newData.hasChild('roster') && !newData.hasChild('inputs') && newData.child('members').child(auth.uid).exists() &&  newData.child('config/host').val() == auth.uid) || (data.child('config/host').val() == auth.uid && !newData.exists()))",
+          "config": {
+            ".read": "auth != null",
+            ".validate": "newData.child('ranked').isBoolean() && (newData.child('size').val() == 1 || newData.child('size').val() == 2 || newData.child('size').val() == 4)"
+          },
+          "members": {
+            ".read": "auth != null",
+            "$uid": {
+              ".write": "auth != null && auth.uid == $uid && (!newData.exists() || (data.parent().parent().child('config').exists() && !data.parent().parent().child('roster').exists()))",
+              ".validate": "newData.child('id').val() == $uid && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('gun').isNumber() && newData.child('gun').val() >= 0 && newData.child('gun').val() <= 5 && (newData.child('skin').val() == 0 || newData.child('skin').val() == 1) && newData.child('gun').val() % 1 == 0",
+              "$field": {
+                ".validate": "$field == 'id' || $field == 'name' || $field == 'gun' || $field == 'skin'"
+              }
+            }
+          },
+          "roster": {
+            ".read": "auth != null",
+            ".write": "auth != null && data.parent().child('config/host').val() == auth.uid && !data.exists()"
+          },
+          "frame": {
+            ".read": "auth != null && data.parent().child('members').child(auth.uid).exists()",
+            ".write": "auth != null && data.parent().child('config/host').val() == auth.uid"
+          },
+          "inputs": {
+            ".read": "auth != null && data.parent().child('config/host').val() == auth.uid",
+            "$uid": {
+              ".write": "auth != null && auth.uid == $uid && data.parent().parent().child('members').child(auth.uid).exists()",
+              "$key": {
+                ".validate": "(( $key == 'f' || $key == 'c' || $key == 'r' || $key == 'j' || $key == 's' || $key == 'help') && newData.isBoolean()) || (newData.isNumber() && ((($key == 'x' || $key == 'z') && newData.val() >= -2 && newData.val() <= 2) || ($key == 'yaw' && newData.val() >= -100000 && newData.val() <= 100000) || ($key == 'pitch' && newData.val() >= -1 && newData.val() <= 1) || (newData.val() >= 0 && newData.val() % 1 == 0 && (($key == 'pick' && newData.val() <= 5) || ($key == 'round' && newData.val() <= 6) || (($key == 'g' || $key == 'h') && newData.val() <= 10000)))))"
+              }
+            }
+          },
+          "$extra": {
+            ".validate": false
+          }
+        }
+      }
     }
-   }},
-   "queue":{"$size":{
-    ".read":"auth != null",
-    ".write":"auth != null && newData.child('host').val() == auth.uid && root.child('arena/rooms').child(newData.child('code').val()).child('config/host').val() == auth.uid",
-    ".validate":"newData.child('code').isString() && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000"
-   }},
-   "rooms":{"$code":{
-    ".write":"auth != null && ((!data.exists() && newData.child('config/host').val() == auth.uid) || (data.child('config/host').val() == auth.uid && !newData.exists()))",
-    "config":{
-     ".read":"auth != null",
-     ".validate":"newData.child('ranked').isBoolean() && (newData.child('size').val() == 1 || newData.child('size').val() == 2 || newData.child('size').val() == 4)"
-    },
-    "members":{
-     ".read":"auth != null",
-     "$uid":{
-      ".write":"auth != null && auth.uid == $uid && (!newData.exists() || (data.parent().parent().child('config').exists() && !data.parent().parent().child('roster').exists()))",
-      ".validate":"newData.child('id').val() == $uid && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('gun').isNumber() && newData.child('gun').val() >= 0 && newData.child('gun').val() <= 5 && (newData.child('skin').val() == 0 || newData.child('skin').val() == 1)",
-      "$field":{".validate":"$field == 'id' || $field == 'name' || $field == 'gun' || $field == 'skin'"}
-     }
-    },
-    "roster":{
-     ".read":"auth != null",
-     ".write":"auth != null && data.parent().child('config/host').val() == auth.uid && !data.exists()"
-    },
-    "frame":{
-     ".read":"auth != null && data.parent().child('members').child(auth.uid).exists()",
-     ".write":"auth != null && data.parent().child('config/host').val() == auth.uid"
-    },
-    "inputs":{
-     ".read":"auth != null && data.parent().child('config/host').val() == auth.uid",
-     "$uid":{
-      ".write":"auth != null && auth.uid == $uid && data.parent().parent().child('members').child(auth.uid).exists()",
-      "$key":{".validate":"newData.isBoolean() || newData.isNumber()"}
-     }
-    },
-    "$extra":{".validate":false}
-   }}
   }
- }
 }
