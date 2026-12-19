@@ -121,9 +121,9 @@ async function roomScreen(code,create=false,queue=false){
  await write(base,{config,members:{[me.id]:profile()}})
  }else{
  config=await read(base+'/config')
- if(!config||!!config.ranked!==queue)throw Error('Room unavailable')
+ if(!config||!!config.ranked!==queue||queue&&config.size!==size)throw Error('Room unavailable')
  if(await read(base+'/roster'))throw Error('Already playing')
- await write(key,profile())
+ if(Object.keys(await read(base+'/members')||{}).length>=config.size*2)throw Error('Room full');await write(key,profile())
  }
  room=code;owner=create
  disconnect=F.onDisconnect(path(owner?base:key));await disconnect.remove()
@@ -136,13 +136,13 @@ async function roomScreen(code,create=false,queue=false){
  off.push(F.onValue(path(base+'/members'),s=>{
  if(playing||!room)return
  let list=Object.entries(s.val()||{}).map(([id,p])=>({...p,id})).sort((a,b)=>a.id===config.host?-1:b.id===config.host?1:a.id.localeCompare(b.id))
- if(!list.some(u=>u.id===me.id)){reset();message('Room closed or full');return}
+ if(list.length>config.size*2||!list.some(u=>u.id===me.id)){reset();message('Room closed or full');return}
  $('team').innerHTML=list.map((v,i)=>'<p>'+(i%2?'Orange':'Blue')+'　'+esc(v.name)+'</p>').join('')
  if($('go'))$('go').onclick=()=>begin(list)
  if(queue&&list.length===config.size*2)begin(list)
  },fail))
  off.push(F.onValue(path(base+'/roster'),s=>{if(s.exists()&&!playing){let roster=s.val();if(roster.some(v=>v.id===me.id))launch(roster,queue);else reset()}},fail))
- off.push(F.onValue(path(base+'/config'),s=>{if(!s.exists()&&room){if(playing)leave();reset();message('Host left the room')}},fail))
+ off.push(F.onValue(path(base+'/config'),s=>{if(!s.exists()&&room&&!(playing&&box.open&&$('back')?.textContent==='RETURN TO LOBBY')){if(playing)leave();reset();message('Host left the room')}},fail))
  if(queue&&owner)timer=setInterval(()=>{if(room&&!playing)write('queue/'+size,{code,host:me.id,at:Date.now()}).catch(fail)},12000)
 }
 $('rooms').onclick=()=>{

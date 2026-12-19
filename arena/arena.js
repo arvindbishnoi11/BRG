@@ -48,6 +48,15 @@ function model(skin,gun,team){
   rifle.visible=['Aim','Run','Walk','Crouch','Fire'].includes(name)
   rifle.position.y=name==='Crouch'?1:1.285
   mix.update(dt)
+  if(rifle.visible){
+   const grip=body.getObjectByName('mott_var01RightHand')
+   if(grip){
+    root.updateMatrixWorld(true)
+    const g=root.worldToLocal(grip.getWorldPosition(new V()))
+    rifle.position.copy(g).add(new V(0,.064,gun===5?.08:.21))
+    flash.position.copy(rifle.position);flash.position.z+=gun===5?.16:.48
+   }
+  }
  },dispose(){scene.remove(root);mix.stopAllAction();[stripe,flash,marker,shadow].forEach(m=>{m.geometry.dispose();m.material.dispose()});rifle.material.dispose()}}
 }
 let emoteUntil=0
@@ -57,9 +66,6 @@ export function preview(skin,gun){
 }
 export async function boot(){
  crew=await glb('crew');$('progress').value=64
- for(const clip of crew.animations)for(const track of clip.tracks){
-  if(track.name.endsWith('Hips.position'))for(let i=0;i<track.values.length;i+=3){track.values[i]=0;track.values[i+2]=0}
- }
  weapons=await glb('guns')
  display=new T.Group();scene.add(display)
  const base=mesh(new T.CylinderGeometry(1.16,1.26,.12,64),0x283846);base.position.y=-.07;display.add(base)
@@ -190,7 +196,7 @@ function tick(dt){
   if(p.re>0){p.re-=dt;p.pose='Reload';if(p.re<=0)p.ammo=cap;return}
   if(!p.ammo||(cmd.r&&p.ammo<cap)){p.re=1.6;return}
   if(!cmd.f||p.cd>0)return
-  p.cd=delay;p.ammo--;p.shots++;p.pose='Fire'
+  p.cd=delay;p.ammo--;p.shots++;p.pose=cmd.c?'Crouch':'Aim'
   let target=-1,best=range,head=false
   ps.forEach((q,k)=>{
    if(k%2===i%2||q.hp<=0)return

@@ -1,0 +1,25 @@
+const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing')
+const fs=require('fs')
+;(async()=>{
+const test=await initializeTestEnvironment({projectId:'demo-brg',database:{host:'127.0.0.1',port:9000,rules:fs.readFileSync('database.rules.json','utf8')}})
+try{
+const r=(user,key)=>test.authenticatedContext(user).database().ref('arena/'+key)
+let p={id:'alice',name:'A',skin:1,gun:0},room='rooms/ABCDEFG'
+await assertFails(test.unauthenticatedContext().database().ref('arena/players/alice').set({name:'X'}))
+await assertSucceeds(r('alice','players/alice').set({name:'A'}))
+await assertFails(r('bob','players/alice').set({name:'B'}))
+await assertSucceeds(r('alice','requests/bob/alice').set(true))
+await assertSucceeds(r('bob','requests/bob').once('value'))
+await assertSucceeds(r('alice',room).set({config:{host:'alice',ranked:true,size:1},members:{alice:p}}))
+await assertSucceeds(r('alice','queue/1').set({host:'alice',code:'ABCDEFG',at:Date.now()}))
+await assertSucceeds(r('bob',room+'/members/bob').set({...p,id:'bob'}))
+await assertSucceeds(r('alice',room+'/roster').set([p,{...p,id:'bob'}]))
+await assertSucceeds(r('bob',room+'/inputs/bob').set({x:0,f:true}))
+await assertFails(r('bob',room+'/frame').set({r:0}))
+await assertSucceeds(r('alice',room+'/frame').set({r:0}))
+await assertSucceeds(r('bob',room+'/frame').once('value'))
+await assertFails(r('outsider',room+'/frame').once('value'))
+await assertSucceeds(r('alice',room).remove())
+console.log('PASS permissions')
+}finally{await test.cleanup()}
+})().catch(e=>{console.error(e);process.exit(1)})

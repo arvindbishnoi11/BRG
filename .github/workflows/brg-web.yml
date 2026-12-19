@@ -31,3 +31,21 @@ jobs:
           name: screenshots
           path: /tmp/proof
           retention-days: 1
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - working-directory: arena-dev
+        run: |
+          npm install --ignore-scripts firebase-tools@14.12.1 firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
+          ./node_modules/.bin/firebase emulators:exec --only database --project demo-brg 'node rules-test.cjs'
