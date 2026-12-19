@@ -99,7 +99,7 @@ stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove
 stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId)){let b=stick.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*2-1,z=1-(e.clientY-b.top)/b.height*2,d=Math.max(1,Math.hypot(x,z));joy.x=x/d;joy.z=z/d;stick.firstChild.style.transform='translate('+joy.x*95+'%,'+-joy.z*95+'%)'}}
 stick.onlostpointercapture=()=>{joy.x=joy.z=0;stick.firstChild.style.transform=''}
 function input(){return {x:joy.x+Number(!!keys.KeyD)-Number(!!keys.KeyA),z:joy.z+Number(!!keys.KeyW)-Number(!!keys.KeyS),yaw,pitch,f:!!(fire||keys.shoot),c:!!keys.KeyC,r:!!keys.KeyR,j:!!keys.Space,s:!!keys.ShiftLeft}}
-function pause(){clear();document.exitPointerLock();net?.menu()}
+function pause(){if(finished)return;clear();document.exitPointerLock();net?.menu()}
 $('pause').onclick=pause
 function grid([x,z,w,h,a]){
  const at=(X,Z)=>Math.round((Z-z)*2)*w+Math.round((X-x)*2),px=q=>x+(q%w)/2,pz=q=>z+Math.floor(q/w)/2
@@ -254,7 +254,7 @@ function loop(ms){
  if(show){
   if($('lobby').hidden)return
   hero.pose(t<emoteUntil?'Emote':'Idle',dt);hero.root.rotation.y=-.32+.18*Math.sin(t*.7)
-  camera.position.set(.21,1.17,2.44);camera.lookAt(.13,.92,0)
+  camera.position.set(.21,1.17,2.63);camera.lookAt(.13,.92,0)
  }else if(!loading&&!finished){
   if(net.host)tick(dt)
   if(loading||finished||!net)return
